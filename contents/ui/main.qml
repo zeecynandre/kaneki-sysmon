@@ -25,11 +25,12 @@ PlasmoidItem {
     property int historyPoints: 60
     property int sampleIntervalMs: 1000
     property int barSegments: 20
-    property string sep: "•"
     // --------------------------
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Layout.minimumWidth: 160
+    Layout.minimumHeight: 120
 
     // Auto-detectare index GPU (GB205 / RTX 5070)
     Sensors.Sensor { id: gpuProbe0; sensorId: "gpu/gpu0/usage" }
@@ -147,7 +148,6 @@ PlasmoidItem {
         onTriggered: root.recordSnapshot()
     }
 
-    // Bara segmentata cu eticheta bold, valoare curenta si prag maxim pe un singur rand
     // Sageata vectoriala groasa pentru trafic retea
     component NetArrow: Canvas {
         id: arrowCanvas
@@ -155,14 +155,15 @@ PlasmoidItem {
         property color arrowColor: root.textMuted
         property real uiScale: 1.0
 
-        implicitWidth: Math.max(8, Math.round(9 * uiScale))
-        implicitHeight: Math.max(9, Math.round(10 * uiScale))
+        implicitWidth: Math.max(3, Math.round(9 * uiScale))
+        implicitHeight: Math.max(4, Math.round(10 * uiScale))
         Layout.preferredWidth: implicitWidth
         Layout.preferredHeight: implicitHeight
         Layout.alignment: Qt.AlignVCenter
 
         onPointingDownChanged: requestPaint()
         onArrowColorChanged: requestPaint()
+        onUiScaleChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
 
@@ -174,7 +175,7 @@ PlasmoidItem {
             if (w <= 2 || h <= 2) return
 
             ctx.strokeStyle = arrowColor
-            ctx.lineWidth = Math.max(1.8, 2.2 * uiScale)
+            ctx.lineWidth = Math.max(1.0, 2.2 * uiScale)
             ctx.lineCap = "round"
             ctx.lineJoin = "round"
 
@@ -200,6 +201,7 @@ PlasmoidItem {
         }
     }
 
+    // Bara segmentata cu celule rotunjite tip LED
     component SegmentedBar: ColumnLayout {
         id: segRoot
         property real value: 0
@@ -210,20 +212,21 @@ PlasmoidItem {
         property bool isThermal: false
         property real uiScale: 1.0
 
-        spacing: Math.max(2, Math.round(3 * uiScale))
+        spacing: Math.max(1, Math.round(3 * uiScale))
 
         onValueChanged: segCanvas.requestPaint()
         onMaxValueChanged: segCanvas.requestPaint()
+        onUiScaleChanged: segCanvas.requestPaint()
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Math.round(6 * segRoot.uiScale)
+            spacing: Math.max(2, Math.round(6 * segRoot.uiScale))
 
             Text {
                 text: segRoot.leftLabel
                 color: root.textMuted
                 font.family: "Noto Sans"
-                font.pixelSize: Math.max(7, Math.round(8.4 * segRoot.uiScale))
+                font.pixelSize: Math.max(1, Math.round(8.4 * segRoot.uiScale))
                 font.weight: Font.Bold
                 font.letterSpacing: 0.8 * segRoot.uiScale
                 Layout.alignment: Qt.AlignBaseline
@@ -233,7 +236,7 @@ PlasmoidItem {
                 text: segRoot.valueText
                 color: root.textPrimary
                 font.family: "Noto Sans"
-                font.pixelSize: Math.max(8, Math.round(10.8 * segRoot.uiScale))
+                font.pixelSize: Math.max(1, Math.round(10.8 * segRoot.uiScale))
                 font.weight: Font.Bold
                 font.letterSpacing: 0.3 * segRoot.uiScale
                 Layout.alignment: Qt.AlignBaseline
@@ -245,7 +248,7 @@ PlasmoidItem {
                 text: segRoot.maxLabel
                 color: "#98A4B3"
                 font.family: "monospace"
-                font.pixelSize: Math.max(7, Math.round(8 * segRoot.uiScale))
+                font.pixelSize: Math.max(1, Math.round(8.0 * segRoot.uiScale))
                 font.weight: Font.Bold
                 Layout.alignment: Qt.AlignBaseline
             }
@@ -253,22 +256,37 @@ PlasmoidItem {
 
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.max(8, Math.round(10 * segRoot.uiScale))
+            Layout.preferredHeight: Math.max(4, Math.round(11 * segRoot.uiScale))
 
             Rectangle {
                 anchors.fill: parent
-                color: "#3807090E"
-                border.color: "#22FFFFFF"
-                border.width: 1
-                radius: Math.max(1, Math.round(2 * segRoot.uiScale))
+                color: "#3407090E"
+                border.color: "#20FFFFFF"
+                border.width: Math.max(1, Math.round(1 * segRoot.uiScale))
+                radius: Math.max(1, Math.round(3.5 * segRoot.uiScale))
             }
 
             Canvas {
                 id: segCanvas
                 anchors.fill: parent
-                anchors.margins: 2
+                anchors.margins: Math.max(1, Math.round(2 * segRoot.uiScale))
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
+
+                function pathRoundRect(ctx, x, y, w, h, r) {
+                    var rad = Math.min(r, w * 0.5, h * 0.5)
+                    ctx.beginPath()
+                    ctx.moveTo(x + rad, y)
+                    ctx.lineTo(x + w - rad, y)
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + rad)
+                    ctx.lineTo(x + w, y + h - rad)
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h)
+                    ctx.lineTo(x + rad, y + h)
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - rad)
+                    ctx.lineTo(x, y + rad)
+                    ctx.quadraticCurveTo(x, y, x + rad, y)
+                    ctx.closePath()
+                }
 
                 onPaint: {
                     var ctx = getContext("2d")
@@ -279,35 +297,43 @@ PlasmoidItem {
 
                     var s = segRoot.uiScale
                     var segments = root.barSegments
-                    var gap = Math.max(2.0, 2.8 * s)
+                    var gap = Math.max(1.0, 3.0 * s)
                     var segW = (w - gap * (segments - 1)) / segments
-                    if (segW < 1.2) return
+                    if (segW < 1.0) return
 
+                    var radius = Math.min(h * 0.45, Math.max(1.0, 2.6 * s))
                     var ratio = (isFinite(segRoot.value) && segRoot.maxValue > 0)
                                 ? Math.max(0, Math.min(1, segRoot.value / segRoot.maxValue))
                                 : 0
                     var filled = ratio > 0 ? Math.max(1, Math.round(ratio * segments)) : 0
+                    var strokeW = Math.max(0.5, 0.8 * s)
+                    var inset = strokeW * 0.5
 
                     for (var i = 0; i < segments; i++) {
                         var x = i * (segW + gap)
                         if (i < filled) {
                             var t = filled > 1 ? (i / (filled - 1)) : 0
+                            var r, g, b
                             if (segRoot.isThermal) {
                                 var heat = Math.min(1, t * 0.65 + ratio * 0.45)
-                                var r = Math.round(224 + (246 - 224) * heat)
-                                var g = Math.round(36 + (148 - 36) * heat)
-                                var b = Math.round(50 + (68 - 50) * heat)
-                                ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")"
+                                r = Math.round(228 + (248 - 228) * heat)
+                                g = Math.round(40 + (146 - 40) * heat)
+                                b = Math.round(52 + (62 - 52) * heat)
                             } else {
-                                var r2 = Math.round(218 + (245 - 218) * t)
-                                var g2 = Math.round(34 + (116 - 34) * t)
-                                var b2 = Math.round(48 + (90 - 48) * t)
-                                ctx.fillStyle = "rgb(" + r2 + "," + g2 + "," + b2 + ")"
+                                r = Math.round(222 + (246 - 222) * t)
+                                g = Math.round(38 + (116 - 38) * t)
+                                b = Math.round(52 + (88 - 52) * t)
                             }
-                            ctx.fillRect(x, 0, segW, h)
+                            pathRoundRect(ctx, x, 0, segW, h, radius)
+                            ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")"
+                            ctx.fill()
                         } else {
-                            ctx.fillStyle = "rgba(255, 255, 255, 0.04)"
-                            ctx.fillRect(x, 0, segW, h)
+                            pathRoundRect(ctx, x + inset, inset, Math.max(0.5, segW - strokeW), Math.max(0.5, h - strokeW), radius)
+                            ctx.fillStyle = "rgba(255, 255, 255, 0.045)"
+                            ctx.fill()
+                            ctx.strokeStyle = "rgba(255, 255, 255, 0.11)"
+                            ctx.lineWidth = strokeW
+                            ctx.stroke()
                         }
                     }
                 }
@@ -324,6 +350,7 @@ PlasmoidItem {
         property real uiScale: 1.0
 
         onDataVersionChanged: graphCanvas.requestPaint()
+        onUiScaleChanged: graphCanvas.requestPaint()
         onWidthChanged: graphCanvas.requestPaint()
         onHeightChanged: graphCanvas.requestPaint()
 
@@ -331,14 +358,14 @@ PlasmoidItem {
             anchors.fill: parent
             color: "#2E07090E"
             border.color: "#1EFFFFFF"
-            border.width: 1
-            radius: Math.max(1, Math.round(2 * graphRoot.uiScale))
+            border.width: Math.max(1, Math.round(1 * graphRoot.uiScale))
+            radius: Math.max(1, Math.round(3 * graphRoot.uiScale))
         }
 
         Canvas {
             id: graphCanvas
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: Math.max(1, Math.round(1 * graphRoot.uiScale))
 
             function traceCurve(ctx, series, w, h, padY) {
                 if (!series || series.length < 2) return false
@@ -371,10 +398,10 @@ PlasmoidItem {
                 if (w <= 2 || h <= 2) return
 
                 var s = graphRoot.uiScale
-                var padY = Math.max(3, 4 * s)
+                var padY = Math.max(1.5, 4 * s)
 
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.06)"
-                ctx.lineWidth = 1
+                ctx.lineWidth = Math.max(0.6, 1.0 * s)
                 var rows = 3
                 for (var r = 1; r < rows; r++) {
                     var gy = Math.round((h / rows) * r) + 0.5
@@ -383,7 +410,7 @@ PlasmoidItem {
                     ctx.lineTo(w, gy)
                     ctx.stroke()
                 }
-                var cols = Math.max(4, Math.round(w / (32 * s)))
+                var cols = 13
                 for (var c = 1; c < cols; c++) {
                     var gx = Math.round((w / cols) * c) + 0.5
                     ctx.beginPath()
@@ -397,21 +424,21 @@ PlasmoidItem {
                     ctx.lineTo(0, h)
                     ctx.closePath()
                     var grad = ctx.createLinearGradient(0, 0, 0, h)
-                    grad.addColorStop(0.0, "rgba(200, 30, 43, 0.25)")
+                    grad.addColorStop(0.0, "rgba(200, 30, 43, 0.28)")
                     grad.addColorStop(1.0, "rgba(200, 30, 43, 0.02)")
                     ctx.fillStyle = grad
                     ctx.fill()
 
                     traceCurve(ctx, graphRoot.solidData, w, h, padY)
-                    ctx.strokeStyle = "rgba(230, 36, 51, 0.22)"
-                    ctx.lineWidth = Math.max(2.5, 3.4 * s)
+                    ctx.strokeStyle = "rgba(230, 36, 51, 0.24)"
+                    ctx.lineWidth = Math.max(1.2, 3.4 * s)
                     ctx.lineJoin = "round"
                     ctx.lineCap = "round"
                     ctx.stroke()
 
                     traceCurve(ctx, graphRoot.solidData, w, h, padY)
                     ctx.strokeStyle = root.lineSolidColor
-                    ctx.lineWidth = Math.max(1.3, 1.6 * s)
+                    ctx.lineWidth = Math.max(0.8, 1.6 * s)
                     ctx.lineJoin = "round"
                     ctx.lineCap = "round"
                     ctx.stroke()
@@ -419,10 +446,10 @@ PlasmoidItem {
 
                 if (graphRoot.dashedData && graphRoot.dashedData.length >= 2) {
                     ctx.save()
-                    ctx.setLineDash([Math.max(3, 4.2 * s), Math.max(2, 2.8 * s)])
+                    ctx.setLineDash([Math.max(1.5, 4.2 * s), Math.max(1.0, 2.8 * s)])
                     if (traceCurve(ctx, graphRoot.dashedData, w, h, padY)) {
                         ctx.strokeStyle = root.lineDashedColor
-                        ctx.lineWidth = Math.max(1.1, 1.4 * s)
+                        ctx.lineWidth = Math.max(0.7, 1.4 * s)
                         ctx.lineJoin = "round"
                         ctx.lineCap = "round"
                         ctx.stroke()
@@ -435,19 +462,21 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: cardRoot
-        implicitWidth: 460
-        implicitHeight: 340
-        Layout.minimumWidth: 300
-        Layout.minimumHeight: 230
+        implicitWidth: 500
+        implicitHeight: 370
+        Layout.minimumWidth: 160
+        Layout.minimumHeight: 120
 
-        readonly property real uiScale: Math.max(0.55, Math.min(width / 460, height / 340))
+        readonly property real baseW: 460.0
+        readonly property real baseH: 340.0
+        readonly property real uiScale: Math.max(0.25, Math.min(width / baseW, height / baseH))
 
         // Captura tapet pentru efectul de blur
         property Item wallpaperTarget: null
         property rect blurSourceRect: Qt.rect(0, 0, 0, 0)
         property real blurOffsetX: 0
         property real blurOffsetY: 0
-        readonly property int blurPad: 32
+        readonly property int blurPad: Math.max(12, Math.round(32 * uiScale))
 
         function findWallpaperItem() {
             var ancestors = []
@@ -523,127 +552,148 @@ PlasmoidItem {
             onTriggered: cardRoot.updateBlurCrop()
         }
 
-        // Container principal (blur + strat sticla + continut)
+        // Container proportional centrat (pastreaza raportul 460:340 si pozitiile relative)
         Item {
-            id: bgRect
-            anchors.fill: parent
-            anchors.margins: Math.round(5 * cardRoot.uiScale)
+            id: cardFrame
+            width: Math.max(1, Math.round(cardRoot.baseW * cardRoot.uiScale))
+            height: Math.max(1, Math.round(cardRoot.baseH * cardRoot.uiScale))
+            anchors.centerIn: parent
 
-            // Strat 1: Blur pe zona din tapet aflata in spatele cardului
+            onXChanged: cardRoot.updateBlurCrop()
+            onYChanged: cardRoot.updateBlurCrop()
+            onWidthChanged: cardRoot.updateBlurCrop()
+            onHeightChanged: cardRoot.updateBlurCrop()
+
+            // Panou principal (blur + strat sticla + reflexie superioara + continut)
             Item {
-                id: blurClip
+                id: bgRect
                 anchors.fill: parent
-                anchors.margins: 1
+                anchors.margins: Math.max(2, Math.round(5 * cardRoot.uiScale))
                 clip: true
-                onWidthChanged: cardRoot.updateBlurCrop()
-                onHeightChanged: cardRoot.updateBlurCrop()
 
-                ShaderEffectSource {
-                    id: bgSource
-                    visible: false
-                    live: true
-                    hideSource: false
-                    sourceItem: (cardRoot.blurSourceRect.width > 0 && cardRoot.blurSourceRect.height > 0) ? cardRoot.wallpaperTarget : null
-                    sourceRect: cardRoot.blurSourceRect
-                    x: cardRoot.blurOffsetX
-                    y: cardRoot.blurOffsetY
-                    width: cardRoot.blurSourceRect.width
-                    height: cardRoot.blurSourceRect.height
-                }
+                // Strat 1: Blur pe zona din tapet aflata in spatele cardului
+                Item {
+                    id: blurClip
+                    anchors.fill: parent
+                    anchors.margins: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                    clip: true
+                    onWidthChanged: cardRoot.updateBlurCrop()
+                    onHeightChanged: cardRoot.updateBlurCrop()
 
-                MultiEffect {
-                    id: bgBlur
-                    visible: bgSource.sourceItem !== null
-                    source: bgSource
-                    x: bgSource.x
-                    y: bgSource.y
-                    width: bgSource.width
-                    height: bgSource.height
-                    blurEnabled: true
-                    blur: root.blurStrength
-                    blurMax: root.blurRadius
-                    autoPaddingEnabled: false
-                }
-            }
-
-            // Strat 2: Tenta semitransparenta de sticla si bordura
-            Rectangle {
-                anchors.fill: parent
-                color: "#5C0B0E14"
-                border.color: "#28FFFFFF"
-                border.width: Math.max(1, Math.round(1 * cardRoot.uiScale))
-                radius: Math.max(2, Math.round(4 * cardRoot.uiScale))
-            }
-
-            // Strat 3: Continutul widgetului
-            ColumnLayout {
-                id: contentCol
-                anchors.fill: parent
-                anchors.leftMargin: Math.round(14 * cardRoot.uiScale)
-                anchors.rightMargin: Math.round(14 * cardRoot.uiScale)
-                anchors.topMargin: Math.round(11 * cardRoot.uiScale)
-                anchors.bottomMargin: Math.round(10 * cardRoot.uiScale)
-                spacing: Math.round(6 * cardRoot.uiScale)
-
-                // Header
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(10 * cardRoot.uiScale)
-
-                    Canvas {
-                        id: chipIcon
-                        Layout.preferredWidth: Math.round(24 * cardRoot.uiScale)
-                        Layout.preferredHeight: Math.round(24 * cardRoot.uiScale)
-                        Layout.alignment: Qt.AlignVCenter
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.reset()
-                            var s = Math.min(width, height) / 28.0
-                            ctx.scale(s, s)
-                            ctx.strokeStyle = root.lineSolidColor
-                            ctx.lineWidth = 1.9
-                            ctx.lineCap = "round"
-                            ctx.lineJoin = "round"
-
-                            ctx.strokeRect(7, 7, 14, 14)
-                            ctx.lineWidth = 1.5
-                            ctx.strokeRect(11, 11, 6, 6)
-
-                            ctx.lineWidth = 1.6
-                            var pos = [10, 14, 18]
-                            for (var i = 0; i < pos.length; i++) {
-                                var p = pos[i]
-                                ctx.beginPath(); ctx.moveTo(p, 7); ctx.lineTo(p, 3.2); ctx.stroke()
-                                ctx.beginPath(); ctx.moveTo(p, 21); ctx.lineTo(p, 24.8); ctx.stroke()
-                                ctx.beginPath(); ctx.moveTo(7, p); ctx.lineTo(3.2, p); ctx.stroke()
-                                ctx.beginPath(); ctx.moveTo(21, p); ctx.lineTo(24.8, p); ctx.stroke()
-                            }
-                        }
+                    ShaderEffectSource {
+                        id: bgSource
+                        visible: false
+                        live: true
+                        hideSource: false
+                        sourceItem: (cardRoot.blurSourceRect.width > 0 && cardRoot.blurSourceRect.height > 0) ? cardRoot.wallpaperTarget : null
+                        sourceRect: cardRoot.blurSourceRect
+                        x: cardRoot.blurOffsetX
+                        y: cardRoot.blurOffsetY
+                        width: cardRoot.blurSourceRect.width
+                        height: cardRoot.blurSourceRect.height
                     }
 
-                    ColumnLayout {
+                    MultiEffect {
+                        id: bgBlur
+                        visible: bgSource.sourceItem !== null
+                        source: bgSource
+                        x: bgSource.x
+                        y: bgSource.y
+                        width: bgSource.width
+                        height: bgSource.height
+                        blurEnabled: true
+                        blur: root.blurStrength
+                        blurMax: Math.max(8, Math.min(64, Math.round(root.blurRadius * cardRoot.uiScale)))
+                        autoPaddingEnabled: false
+                    }
+                }
+
+                // Strat 2: Tenta semitransparenta de sticla, bordura si reflexie superioara
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#5C0B0E14"
+                    border.color: "#2CFFFFFF"
+                    border.width: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                    radius: Math.max(2, Math.round(5 * cardRoot.uiScale))
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: parent.radius
+                        anchors.rightMargin: parent.radius
+                        anchors.topMargin: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                        height: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                        color: "#22FFFFFF"
+                    }
+                }
+
+                // Strat 3: Continutul widgetului
+                ColumnLayout {
+                    id: contentCol
+                    anchors.fill: parent
+                    anchors.leftMargin: Math.max(4, Math.round(14 * cardRoot.uiScale))
+                    anchors.rightMargin: Math.max(4, Math.round(14 * cardRoot.uiScale))
+                    anchors.topMargin: Math.max(4, Math.round(11 * cardRoot.uiScale))
+                    anchors.bottomMargin: Math.max(4, Math.round(10 * cardRoot.uiScale))
+                    spacing: Math.max(2, Math.round(6 * cardRoot.uiScale))
+
+                    // Header
+                    RowLayout {
                         Layout.fillWidth: true
-                        spacing: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                        spacing: Math.max(3, Math.round(10 * cardRoot.uiScale))
+
+                        Canvas {
+                            id: chipIcon
+                            Layout.preferredWidth: Math.max(8, Math.round(24 * cardRoot.uiScale))
+                            Layout.preferredHeight: Layout.preferredWidth
+                            Layout.alignment: Qt.AlignVCenter
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.reset()
+                                var s = Math.min(width, height) / 28.0
+                                ctx.scale(s, s)
+                                ctx.strokeStyle = root.lineSolidColor
+                                ctx.lineWidth = 1.9
+                                ctx.lineCap = "round"
+                                ctx.lineJoin = "round"
+
+                                ctx.strokeRect(7, 7, 14, 14)
+                                ctx.lineWidth = 1.5
+                                ctx.strokeRect(11, 11, 6, 6)
+
+                                ctx.lineWidth = 1.6
+                                var pos = [10, 14, 18]
+                                for (var i = 0; i < pos.length; i++) {
+                                    var p = pos[i]
+                                    ctx.beginPath(); ctx.moveTo(p, 7); ctx.lineTo(p, 3.2); ctx.stroke()
+                                    ctx.beginPath(); ctx.moveTo(p, 21); ctx.lineTo(p, 24.8); ctx.stroke()
+                                    ctx.beginPath(); ctx.moveTo(7, p); ctx.lineTo(3.2, p); ctx.stroke()
+                                    ctx.beginPath(); ctx.moveTo(21, p); ctx.lineTo(24.8, p); ctx.stroke()
+                                }
+                            }
+                        }
 
                         RowLayout {
-                            spacing: Math.round(7 * cardRoot.uiScale)
+                            Layout.fillWidth: true
+                            spacing: Math.max(2, Math.round(7 * cardRoot.uiScale))
 
                             Text {
                                 text: "SYSTEM MONITOR"
                                 color: root.textPrimary
                                 font.family: "Noto Sans"
-                                font.pixelSize: Math.max(9, Math.round(14 * cardRoot.uiScale))
+                                font.pixelSize: Math.max(1, Math.round(14 * cardRoot.uiScale))
                                 font.weight: Font.Bold
                                 font.letterSpacing: 1.4 * cardRoot.uiScale
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
                             Item {
-                                Layout.preferredWidth: Math.max(7, Math.round(9 * cardRoot.uiScale))
-                                Layout.preferredHeight: Math.max(7, Math.round(9 * cardRoot.uiScale))
+                                Layout.preferredWidth: Math.max(3, Math.round(9 * cardRoot.uiScale))
+                                Layout.preferredHeight: Layout.preferredWidth
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Rectangle {
@@ -657,7 +707,7 @@ PlasmoidItem {
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: Math.max(4, Math.round(5.5 * cardRoot.uiScale))
+                                    width: Math.max(2, Math.round(5.5 * cardRoot.uiScale))
                                     height: width
                                     radius: width * 0.5
                                     color: root.sensorsReady ? "#F03543" : "#7A8390"
@@ -668,7 +718,7 @@ PlasmoidItem {
                                 text: "LIVE"
                                 color: root.textPrimary
                                 font.family: "Noto Sans"
-                                font.pixelSize: Math.max(9, Math.round(14 * cardRoot.uiScale))
+                                font.pixelSize: Math.max(1, Math.round(14 * cardRoot.uiScale))
                                 font.weight: Font.Bold
                                 font.letterSpacing: 1.4 * cardRoot.uiScale
                                 Layout.alignment: Qt.AlignVCenter
@@ -676,296 +726,283 @@ PlasmoidItem {
 
                             Item { Layout.fillWidth: true }
                         }
-
                     }
-                }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: "#1EFFFFFF"
-                }
-
-                // 1. CPU & GPU
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: Math.round(4 * cardRoot.uiScale)
-
-                    RowLayout {
+                    Rectangle {
                         Layout.fillWidth: true
-                        spacing: Math.round(6 * cardRoot.uiScale)
-
-                        Text {
-                            text: "USAGE"
-                            color: root.textPrimary
-                            font.family: "Noto Sans"
-                            font.pixelSize: Math.max(7, Math.round(8.0 * cardRoot.uiScale))
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1.2 * cardRoot.uiScale
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Item { Layout.preferredWidth: Math.round(6 * cardRoot.uiScale) }
-
-                        Rectangle {
-                            Layout.preferredWidth: Math.round(12 * cardRoot.uiScale)
-                            Layout.preferredHeight: Math.max(2, Math.round(2 * cardRoot.uiScale))
-                            Layout.alignment: Qt.AlignVCenter
-                            color: root.lineSolidColor
-                            radius: 1
-                        }
-
-                        Text {
-                            text: "CPU"
-                            color: root.textMuted
-                            font.family: "Noto Sans"
-                            font.pixelSize: Math.max(7, Math.round(8.4 * cardRoot.uiScale))
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.8 * cardRoot.uiScale
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Text {
-                            text: isFinite(root.cpuUsageVal) ? root.cpuUsageVal.toFixed(1) + "%" : "--"
-                            color: root.textPrimary
-                            font.family: "Noto Sans"
-                            font.pixelSize: Math.max(8, Math.round(10.8 * cardRoot.uiScale))
-                            font.weight: Font.Bold
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Item { Layout.preferredWidth: Math.round(10 * cardRoot.uiScale) }
-
-                        Row {
-                            spacing: Math.max(2, Math.round(2 * cardRoot.uiScale))
-                            Layout.alignment: Qt.AlignVCenter
-                            Rectangle {
-                                width: Math.round(5 * cardRoot.uiScale)
-                                height: Math.max(2, Math.round(2 * cardRoot.uiScale))
-                                color: root.lineDashedColor
-                                radius: 1
-                            }
-                            Rectangle {
-                                width: Math.round(5 * cardRoot.uiScale)
-                                height: Math.max(2, Math.round(2 * cardRoot.uiScale))
-                                color: root.lineDashedColor
-                                radius: 1
-                            }
-                        }
-
-                        Text {
-                            text: "GPU"
-                            color: root.textMuted
-                            font.family: "Noto Sans"
-                            font.pixelSize: Math.max(7, Math.round(8.4 * cardRoot.uiScale))
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.8 * cardRoot.uiScale
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Text {
-                            text: isFinite(root.gpuUsageVal) ? Math.round(root.gpuUsageVal) + "%" : "--"
-                            color: root.textPrimary
-                            font.family: "Noto Sans"
-                            font.pixelSize: Math.max(8, Math.round(10.8 * cardRoot.uiScale))
-                            font.weight: Font.Bold
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Item { Layout.fillWidth: true }
+                        Layout.preferredHeight: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                        color: "#1EFFFFFF"
                     }
 
-                    DualGraph {
+                    // 1. CPU & GPU (USAGE stanga, CPU / GPU aliniate dreapta)
+                    ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.minimumHeight: Math.round(30 * cardRoot.uiScale)
-                        solidData: root.cpuUsageHist
-                        dashedData: root.gpuUsageHist
-                        dataVersion: root.dataVersion
-                        uiScale: cardRoot.uiScale
+                        spacing: Math.max(1, Math.round(4 * cardRoot.uiScale))
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Math.max(2, Math.round(6 * cardRoot.uiScale))
+
+                            Text {
+                                text: "USAGE"
+                                color: root.textPrimary
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.2 * cardRoot.uiScale
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: Math.max(4, Math.round(12 * cardRoot.uiScale))
+                                Layout.preferredHeight: Math.max(1, Math.round(2 * cardRoot.uiScale))
+                                Layout.alignment: Qt.AlignVCenter
+                                color: root.lineSolidColor
+                                radius: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                            }
+
+                            Text {
+                                text: "CPU"
+                                color: root.textMuted
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(8.4 * cardRoot.uiScale))
+                                font.weight: Font.Bold
+                                font.letterSpacing: 0.8 * cardRoot.uiScale
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+
+                            Text {
+                                text: isFinite(root.cpuUsageVal) ? root.cpuUsageVal.toFixed(1) + "%" : "--"
+                                color: root.textPrimary
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(10.8 * cardRoot.uiScale))
+                                font.weight: Font.Bold
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+
+                            Item { Layout.preferredWidth: Math.max(3, Math.round(10 * cardRoot.uiScale)) }
+
+                            Row {
+                                spacing: Math.max(1, Math.round(2 * cardRoot.uiScale))
+                                Layout.alignment: Qt.AlignVCenter
+                                Rectangle {
+                                    width: Math.max(2, Math.round(5 * cardRoot.uiScale))
+                                    height: Math.max(1, Math.round(2 * cardRoot.uiScale))
+                                    color: root.lineDashedColor
+                                    radius: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                                }
+                                Rectangle {
+                                    width: Math.max(2, Math.round(5 * cardRoot.uiScale))
+                                    height: Math.max(1, Math.round(2 * cardRoot.uiScale))
+                                    color: root.lineDashedColor
+                                    radius: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                                }
+                            }
+
+                            Text {
+                                text: "GPU"
+                                color: root.textMuted
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(8.4 * cardRoot.uiScale))
+                                font.weight: Font.Bold
+                                font.letterSpacing: 0.8 * cardRoot.uiScale
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+
+                            Text {
+                                text: isFinite(root.gpuUsageVal) ? Math.round(root.gpuUsageVal) + "%" : "--"
+                                color: root.textPrimary
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(10.8 * cardRoot.uiScale))
+                                font.weight: Font.Bold
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+                        }
+
+                        DualGraph {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.minimumHeight: 0
+                            solidData: root.cpuUsageHist
+                            dashedData: root.gpuUsageHist
+                            dataVersion: root.dataVersion
+                            uiScale: cardRoot.uiScale
+                        }
                     }
-                }
 
-                // 2. Temperaturi
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(4 * cardRoot.uiScale)
-
-                    Rectangle {
+                    // 2. Temperaturi
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: "#18FFFFFF"
-                    }
+                        spacing: Math.max(1, Math.round(4 * cardRoot.uiScale))
 
-                    Text {
-                        text: "TEMPERATURE"
-                        color: root.textPrimary
-                        font.family: "Noto Sans"
-                        font.pixelSize: Math.max(7, Math.round(8.0 * cardRoot.uiScale))
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.2 * cardRoot.uiScale
-                    }
-
-                    SegmentedBar {
-                        Layout.fillWidth: true
-                        value: isFinite(root.cpuTempVal) ? root.cpuTempVal : 0
-                        maxValue: root.cpuThrottleTemp
-                        leftLabel: "CPU"
-                        valueText: isFinite(root.cpuTempVal) ? root.cpuTempVal.toFixed(1) + " °C" : "--"
-                        maxLabel: Math.round(root.cpuThrottleTemp) + " °C"
-                        isThermal: true
-                        uiScale: cardRoot.uiScale
-                    }
-
-                    SegmentedBar {
-                        Layout.fillWidth: true
-                        value: isFinite(root.gpuTempVal) ? root.gpuTempVal : 0
-                        maxValue: root.gpuThrottleTemp
-                        leftLabel: "GPU"
-                        valueText: isFinite(root.gpuTempVal) ? Math.round(root.gpuTempVal) + " °C" : "--"
-                        maxLabel: Math.round(root.gpuThrottleTemp) + " °C"
-                        isThermal: true
-                        uiScale: cardRoot.uiScale
-                    }
-                }
-
-                // 3. Memorie
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(4 * cardRoot.uiScale)
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: "#18FFFFFF"
-                    }
-
-                    Text {
-                        text: "MEMORY"
-                        color: root.textPrimary
-                        font.family: "Noto Sans"
-                        font.pixelSize: Math.max(7, Math.round(8.0 * cardRoot.uiScale))
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.2 * cardRoot.uiScale
-                    }
-
-                    SegmentedBar {
-                        Layout.fillWidth: true
-                        value: isFinite(root.ramUsedGiB) ? root.ramUsedGiB : 0
-                        maxValue: root.ramMaxGiB
-                        leftLabel: "RAM"
-                        valueText: isFinite(root.ramUsedGiB) ? root.ramUsedGiB.toFixed(1) + " GiB" : "--"
-                        maxLabel: Math.round(root.ramMaxGiB) + " GiB"
-                        isThermal: false
-                        uiScale: cardRoot.uiScale
-                    }
-
-                    SegmentedBar {
-                        Layout.fillWidth: true
-                        value: isFinite(root.vramUsedGiB) ? root.vramUsedGiB : 0
-                        maxValue: root.vramMaxGiB
-                        leftLabel: "VRAM"
-                        valueText: isFinite(root.vramUsedGiB) ? root.vramUsedGiB.toFixed(1) + " GiB" : "--"
-                        maxLabel: Math.round(root.vramMaxGiB) + " GiB"
-                        isThermal: false
-                        uiScale: cardRoot.uiScale
-                    }
-                }
-
-                // Footer
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Math.round(6 * cardRoot.uiScale)
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 1
-                        color: "#18FFFFFF"
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Math.round(6 * cardRoot.uiScale)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                            color: "#18FFFFFF"
+                        }
 
                         Text {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "UPTIME: " + root.formatUptime(root.uptimeVal)
-                            color: root.textMuted
+                            text: "TEMPERATURE"
+                            color: root.textPrimary
                             font.family: "Noto Sans"
-                            font.pixelSize: Math.max(7, Math.round(8.5 * cardRoot.uiScale))
+                            font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
                             font.weight: Font.Bold
-                            font.letterSpacing: 1.1 * cardRoot.uiScale
-                            elide: Text.ElideRight
+                            font.letterSpacing: 1.2 * cardRoot.uiScale
+                        }
+
+                        SegmentedBar {
+                            Layout.fillWidth: true
+                            value: isFinite(root.cpuTempVal) ? root.cpuTempVal : 0
+                            maxValue: root.cpuThrottleTemp
+                            leftLabel: "CPU"
+                            valueText: isFinite(root.cpuTempVal) ? root.cpuTempVal.toFixed(1) + " °C" : "--"
+                            maxLabel: Math.round(root.cpuThrottleTemp) + " °C"
+                            isThermal: true
+                            uiScale: cardRoot.uiScale
+                        }
+
+                        SegmentedBar {
+                            Layout.fillWidth: true
+                            value: isFinite(root.gpuTempVal) ? root.gpuTempVal : 0
+                            maxValue: root.gpuThrottleTemp
+                            leftLabel: "GPU"
+                            valueText: isFinite(root.gpuTempVal) ? Math.round(root.gpuTempVal) + " °C" : "--"
+                            maxLabel: Math.round(root.gpuThrottleTemp) + " °C"
+                            isThermal: true
+                            uiScale: cardRoot.uiScale
+                        }
+                    }
+
+                    // 3. Memorie
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.max(1, Math.round(4 * cardRoot.uiScale))
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                            color: "#18FFFFFF"
+                        }
+
+                        Text {
+                            text: "MEMORY"
+                            color: root.textPrimary
+                            font.family: "Noto Sans"
+                            font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.2 * cardRoot.uiScale
+                        }
+
+                        SegmentedBar {
+                            Layout.fillWidth: true
+                            value: isFinite(root.ramUsedGiB) ? root.ramUsedGiB : 0
+                            maxValue: root.ramMaxGiB
+                            leftLabel: "RAM"
+                            valueText: isFinite(root.ramUsedGiB) ? root.ramUsedGiB.toFixed(1) + " GiB" : "--"
+                            maxLabel: Math.round(root.ramMaxGiB) + " GiB"
+                            isThermal: false
+                            uiScale: cardRoot.uiScale
+                        }
+
+                        SegmentedBar {
+                            Layout.fillWidth: true
+                            value: isFinite(root.vramUsedGiB) ? root.vramUsedGiB : 0
+                            maxValue: root.vramMaxGiB
+                            leftLabel: "VRAM"
+                            valueText: isFinite(root.vramUsedGiB) ? root.vramUsedGiB.toFixed(1) + " GiB" : "--"
+                            maxLabel: Math.round(root.vramMaxGiB) + " GiB"
+                            isThermal: false
+                            uiScale: cardRoot.uiScale
+                        }
+                    }
+
+                    // Footer
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Math.max(2, Math.round(6 * cardRoot.uiScale))
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.max(1, Math.round(1 * cardRoot.uiScale))
+                            color: "#18FFFFFF"
                         }
 
                         RowLayout {
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: Math.round(4 * cardRoot.uiScale)
-
-                            NetArrow {
-                                pointingDown: true
-                                uiScale: cardRoot.uiScale
-                            }
+                            Layout.fillWidth: true
+                            spacing: Math.max(2, Math.round(6 * cardRoot.uiScale))
 
                             Text {
+                                Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
-                                text: root.formatNetRate(root.netDownVal)
+                                text: "UPTIME: " + root.formatUptime(root.uptimeVal)
                                 color: root.textMuted
-                                font.family: "monospace"
-                                font.pixelSize: Math.max(7, Math.round(8.5 * cardRoot.uiScale))
+                                font.family: "Noto Sans"
+                                font.pixelSize: Math.max(1, Math.round(8.5 * cardRoot.uiScale))
                                 font.weight: Font.Bold
+                                font.letterSpacing: 1.1 * cardRoot.uiScale
+                                elide: Text.ElideRight
                             }
 
-                            Item { Layout.preferredWidth: Math.round(4 * cardRoot.uiScale) }
-
-                            NetArrow {
-                                pointingDown: false
-                                uiScale: cardRoot.uiScale
-                            }
-
-                            Text {
+                            RowLayout {
                                 Layout.alignment: Qt.AlignVCenter
-                                text: root.formatNetRate(root.netUpVal)
-                                color: root.textMuted
-                                font.family: "monospace"
-                                font.pixelSize: Math.max(7, Math.round(8.5 * cardRoot.uiScale))
-                                font.weight: Font.Bold
+                                spacing: Math.max(1, Math.round(4 * cardRoot.uiScale))
+
+                                NetArrow {
+                                    pointingDown: true
+                                    uiScale: cardRoot.uiScale
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: root.formatNetRate(root.netDownVal)
+                                    color: root.textMuted
+                                    font.family: "monospace"
+                                    font.pixelSize: Math.max(1, Math.round(8.5 * cardRoot.uiScale))
+                                    font.weight: Font.Bold
+                                }
+
+                                Item { Layout.preferredWidth: Math.max(2, Math.round(4 * cardRoot.uiScale)) }
+
+                                NetArrow {
+                                    pointingDown: false
+                                    uiScale: cardRoot.uiScale
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: root.formatNetRate(root.netUpVal)
+                                    color: root.textMuted
+                                    font.family: "monospace"
+                                    font.pixelSize: Math.max(1, Math.round(8.5 * cardRoot.uiScale))
+                                    font.weight: Font.Bold
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // Colturi rosii duble fine
-        Item {
-            anchors.fill: parent
-            property int len: Math.round(14 * cardRoot.uiScale)
-            property int innerLen: Math.round(9 * cardRoot.uiScale)
-            property int thick: Math.max(1, Math.round(1.6 * cardRoot.uiScale))
-            property int inset: Math.max(2, Math.round(3 * cardRoot.uiScale))
+            // Colturi rosii simple ancorate direct pe cardFrame
+            Item {
+                anchors.fill: parent
+                property int len: Math.max(4, Math.round(14 * cardRoot.uiScale))
+                property int thick: Math.max(1, Math.round(1.8 * cardRoot.uiScale))
 
-            Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
-            Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
-            Rectangle { anchors.top: parent.top; anchors.topMargin: parent.inset; anchors.left: parent.left; anchors.leftMargin: parent.inset; width: parent.innerLen; height: 1; color: root.accentColor; opacity: 0.65 }
-            Rectangle { anchors.top: parent.top; anchors.topMargin: parent.inset; anchors.left: parent.left; anchors.leftMargin: parent.inset; width: 1; height: parent.innerLen; color: root.accentColor; opacity: 0.65 }
+                Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
+                Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
 
-            Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
-            Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
-            Rectangle { anchors.top: parent.top; anchors.topMargin: parent.inset; anchors.right: parent.right; anchors.rightMargin: parent.inset; width: parent.innerLen; height: 1; color: root.accentColor; opacity: 0.65 }
-            Rectangle { anchors.top: parent.top; anchors.topMargin: parent.inset; anchors.right: parent.right; anchors.rightMargin: parent.inset; width: 1; height: parent.innerLen; color: root.accentColor; opacity: 0.65 }
+                Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
+                Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
 
-            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
-            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
-            Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: parent.inset; anchors.left: parent.left; anchors.leftMargin: parent.inset; width: parent.innerLen; height: 1; color: root.accentColor; opacity: 0.65 }
-            Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: parent.inset; anchors.left: parent.left; anchors.leftMargin: parent.inset; width: 1; height: parent.innerLen; color: root.accentColor; opacity: 0.65 }
+                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
+                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
 
-            Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
-            Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
-            Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: parent.inset; anchors.right: parent.right; anchors.rightMargin: parent.inset; width: parent.innerLen; height: 1; color: root.accentColor; opacity: 0.65 }
-            Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: parent.inset; anchors.right: parent.right; anchors.rightMargin: parent.inset; width: 1; height: parent.innerLen; color: root.accentColor; opacity: 0.65 }
+                Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
+                Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
+            }
         }
     }
 }
