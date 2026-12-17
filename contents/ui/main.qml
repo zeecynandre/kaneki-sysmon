@@ -314,16 +314,10 @@ PlasmoidItem {
                         if (i < filled) {
                             var t = filled > 1 ? (i / (filled - 1)) : 0
                             var r, g, b
-                            if (segRoot.isThermal) {
-                                var heat = Math.min(1, t * 0.65 + ratio * 0.45)
-                                r = Math.round(228 + (248 - 228) * heat)
-                                g = Math.round(40 + (146 - 40) * heat)
-                                b = Math.round(52 + (62 - 52) * heat)
-                            } else {
-                                r = Math.round(222 + (246 - 222) * t)
-                                g = Math.round(38 + (116 - 38) * t)
-                                b = Math.round(52 + (88 - 52) * t)
-                            }
+                            var intensity = Math.min(1, t * 0.75 + ratio * 0.25)
+                            r = Math.round(188 + (242 - 188) * intensity)
+                            g = Math.round(22 + (42 - 22) * intensity)
+                            b = Math.round(36 + (54 - 36) * intensity)
                             pathRoundRect(ctx, x, 0, segW, h, radius)
                             ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")"
                             ctx.fill()
@@ -356,8 +350,8 @@ PlasmoidItem {
 
         Rectangle {
             anchors.fill: parent
-            color: "#2E07090E"
-            border.color: "#1EFFFFFF"
+            color: "#4A06080D"
+            border.color: "#28FFFFFF"
             border.width: Math.max(1, Math.round(1 * graphRoot.uiScale))
             radius: Math.max(1, Math.round(3 * graphRoot.uiScale))
         }
@@ -424,7 +418,7 @@ PlasmoidItem {
                     ctx.lineTo(0, h)
                     ctx.closePath()
                     var grad = ctx.createLinearGradient(0, 0, 0, h)
-                    grad.addColorStop(0.0, "rgba(200, 30, 43, 0.28)")
+                    grad.addColorStop(0.0, "rgba(230, 36, 51, 0.36)")
                     grad.addColorStop(1.0, "rgba(200, 30, 43, 0.02)")
                     ctx.fillStyle = grad
                     ctx.fill()
@@ -438,7 +432,7 @@ PlasmoidItem {
 
                     traceCurve(ctx, graphRoot.solidData, w, h, padY)
                     ctx.strokeStyle = root.lineSolidColor
-                    ctx.lineWidth = Math.max(0.8, 1.6 * s)
+                    ctx.lineWidth = Math.max(1.0, 1.9 * s)
                     ctx.lineJoin = "round"
                     ctx.lineCap = "round"
                     ctx.stroke()
@@ -449,7 +443,7 @@ PlasmoidItem {
                     ctx.setLineDash([Math.max(1.5, 4.2 * s), Math.max(1.0, 2.8 * s)])
                     if (traceCurve(ctx, graphRoot.dashedData, w, h, padY)) {
                         ctx.strokeStyle = root.lineDashedColor
-                        ctx.lineWidth = Math.max(0.7, 1.4 * s)
+                        ctx.lineWidth = Math.max(0.9, 1.6 * s)
                         ctx.lineJoin = "round"
                         ctx.lineCap = "round"
                         ctx.stroke()
@@ -462,8 +456,8 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: cardRoot
-        implicitWidth: 500
-        implicitHeight: 370
+        implicitWidth: 540
+        implicitHeight: 400
         Layout.minimumWidth: 160
         Layout.minimumHeight: 120
 
@@ -611,8 +605,8 @@ PlasmoidItem {
                 // Strat 2: Tenta semitransparenta de sticla, bordura si reflexie superioara
                 Rectangle {
                     anchors.fill: parent
-                    color: "#5C0B0E14"
-                    border.color: "#2CFFFFFF"
+                    color: "#8A080B10"
+                    border.color: "#36FFFFFF"
                     border.width: Math.max(1, Math.round(1 * cardRoot.uiScale))
                     radius: Math.max(2, Math.round(5 * cardRoot.uiScale))
 
@@ -988,20 +982,35 @@ PlasmoidItem {
             // Colturi rosii simple ancorate direct pe cardFrame
             Item {
                 anchors.fill: parent
-                property int len: Math.max(4, Math.round(14 * cardRoot.uiScale))
-                property int thick: Math.max(1, Math.round(1.8 * cardRoot.uiScale))
+                property int len: Math.max(5, Math.round(16 * cardRoot.uiScale))
+                property int thick: Math.max(2, Math.round(2.4 * cardRoot.uiScale))
+                property int glowPad: Math.max(1, Math.round(1.6 * cardRoot.uiScale))
+                property color cornerColor: "#E62433"
+                property color glowColor: "#4CE62433"
 
-                Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
-                Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
+                // Stanga-sus
+                Rectangle { x: 0; y: 0; width: parent.len + parent.glowPad * 2; height: parent.thick + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: 0; y: 0; width: parent.thick + parent.glowPad * 2; height: parent.len + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.glowPad; y: parent.glowPad; width: parent.len; height: parent.thick; color: parent.cornerColor }
+                Rectangle { x: parent.glowPad; y: parent.glowPad; width: parent.thick; height: parent.len; color: parent.cornerColor }
 
-                Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
-                Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
+                // Dreapta-sus
+                Rectangle { x: parent.width - parent.len - parent.glowPad * 2; y: 0; width: parent.len + parent.glowPad * 2; height: parent.thick + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.width - parent.thick - parent.glowPad * 2; y: 0; width: parent.thick + parent.glowPad * 2; height: parent.len + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.width - parent.len - parent.glowPad; y: parent.glowPad; width: parent.len; height: parent.thick; color: parent.cornerColor }
+                Rectangle { x: parent.width - parent.thick - parent.glowPad; y: parent.glowPad; width: parent.thick; height: parent.len; color: parent.cornerColor }
 
-                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.len; height: parent.thick; color: root.accentColor }
-                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; width: parent.thick; height: parent.len; color: root.accentColor }
+                // Stanga-jos
+                Rectangle { x: 0; y: parent.height - parent.thick - parent.glowPad * 2; width: parent.len + parent.glowPad * 2; height: parent.thick + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: 0; y: parent.height - parent.len - parent.glowPad * 2; width: parent.thick + parent.glowPad * 2; height: parent.len + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.glowPad; y: parent.height - parent.thick - parent.glowPad; width: parent.len; height: parent.thick; color: parent.cornerColor }
+                Rectangle { x: parent.glowPad; y: parent.height - parent.len - parent.glowPad; width: parent.thick; height: parent.len; color: parent.cornerColor }
 
-                Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.len; height: parent.thick; color: root.accentColor }
-                Rectangle { anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.thick; height: parent.len; color: root.accentColor }
+                // Dreapta-jos
+                Rectangle { x: parent.width - parent.len - parent.glowPad * 2; y: parent.height - parent.thick - parent.glowPad * 2; width: parent.len + parent.glowPad * 2; height: parent.thick + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.width - parent.thick - parent.glowPad * 2; y: parent.height - parent.len - parent.glowPad * 2; width: parent.thick + parent.glowPad * 2; height: parent.len + parent.glowPad * 2; radius: parent.glowPad; color: parent.glowColor }
+                Rectangle { x: parent.width - parent.len - parent.glowPad; y: parent.height - parent.thick - parent.glowPad; width: parent.len; height: parent.thick; color: parent.cornerColor }
+                Rectangle { x: parent.width - parent.thick - parent.glowPad; y: parent.height - parent.len - parent.glowPad; width: parent.thick; height: parent.len; color: parent.cornerColor }
             }
         }
     }
