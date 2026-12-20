@@ -676,12 +676,12 @@ PlasmoidItem {
                             spacing: Math.max(2, Math.round(7 * cardRoot.uiScale))
 
                             Text {
-                                text: "SYSTEM MONITOR"
+                                text: "System Monitor"
                                 color: root.textPrimary
                                 font.family: "Noto Sans"
                                 font.pixelSize: Math.max(1, Math.round(14 * cardRoot.uiScale))
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.4 * cardRoot.uiScale
+                                font.letterSpacing: 0.5 * cardRoot.uiScale
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -709,12 +709,12 @@ PlasmoidItem {
                             }
 
                             Text {
-                                text: "LIVE"
+                                text: "Live"
                                 color: root.textPrimary
                                 font.family: "Noto Sans"
                                 font.pixelSize: Math.max(1, Math.round(14 * cardRoot.uiScale))
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.4 * cardRoot.uiScale
+                                font.letterSpacing: 0.5 * cardRoot.uiScale
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -739,12 +739,12 @@ PlasmoidItem {
                             spacing: Math.max(2, Math.round(6 * cardRoot.uiScale))
 
                             Text {
-                                text: "USAGE"
+                                text: "Usage"
                                 color: root.textPrimary
                                 font.family: "Noto Sans"
                                 font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.2 * cardRoot.uiScale
+                                font.letterSpacing: 0.35 * cardRoot.uiScale
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -839,12 +839,12 @@ PlasmoidItem {
                         }
 
                         Text {
-                            text: "TEMPERATURE"
+                            text: "Temperature"
                             color: root.textPrimary
                             font.family: "Noto Sans"
                             font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
                             font.weight: Font.Bold
-                            font.letterSpacing: 1.2 * cardRoot.uiScale
+                            font.letterSpacing: 0.35 * cardRoot.uiScale
                         }
 
                         SegmentedBar {
@@ -882,12 +882,12 @@ PlasmoidItem {
                         }
 
                         Text {
-                            text: "MEMORY"
+                            text: "Memory"
                             color: root.textPrimary
                             font.family: "Noto Sans"
                             font.pixelSize: Math.max(1, Math.round(8.0 * cardRoot.uiScale))
                             font.weight: Font.Bold
-                            font.letterSpacing: 1.2 * cardRoot.uiScale
+                            font.letterSpacing: 0.35 * cardRoot.uiScale
                         }
 
                         SegmentedBar {
@@ -931,12 +931,12 @@ PlasmoidItem {
                             Text {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
-                                text: "UPTIME: " + root.formatUptime(root.uptimeVal)
+                                text: "Uptime: " + root.formatUptime(root.uptimeVal)
                                 color: root.textMuted
                                 font.family: "Noto Sans"
                                 font.pixelSize: Math.max(1, Math.round(8.5 * cardRoot.uiScale))
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.1 * cardRoot.uiScale
+                                font.letterSpacing: 0.35 * cardRoot.uiScale
                                 elide: Text.ElideRight
                             }
 
